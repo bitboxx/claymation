@@ -2095,17 +2095,19 @@ vColor.xyz = seaColor((ocean.y - seaA.x) / seaMax);`)
   };
 }
 
+// A caller can replace an attribute or change how it reads values from its buffer.
+const packedXYZ = a => a instanceof THREE.Float32BufferAttribute && a.itemSize === 3 && !a.normalized &&
+  a.count * 3 === a.array.length && a.getX === THREE.BufferAttribute.prototype.getX &&
+  a.getY === THREE.BufferAttribute.prototype.getY && a.getZ === THREE.BufferAttribute.prototype.getZ;
+
 // The CPU sea recomputes normals every pose. Work directly on the packed buffers, in
 // Three's index order, with the same Float32 rounding after each triangle contribution.
 function seaNormals(geo) {
   const { position, normal } = geo.attributes, index = geo.index;
-  // Let Three handle custom normal calculations and nonstandard attribute layouts.
   if (geo.computeVertexNormals !== THREE.BufferGeometry.prototype.computeVertexNormals ||
       !(index instanceof THREE.BufferAttribute) || index.itemSize !== 1 || index.normalized ||
-      index.getX !== THREE.BufferAttribute.prototype.getX ||
-      !(normal instanceof THREE.Float32BufferAttribute) || normal.itemSize !== 3 || normal.normalized ||
-      normal.count * 3 !== normal.array.length ||
-      !(position instanceof THREE.Float32BufferAttribute) || position.itemSize !== 3 || position.normalized) {
+      index.getX !== THREE.BufferAttribute.prototype.getX || !packedXYZ(position) || !packedXYZ(normal) ||
+      normal.setXYZ !== THREE.BufferAttribute.prototype.setXYZ) {
     geo.computeVertexNormals();
     return;
   }

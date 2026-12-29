@@ -135,3 +135,24 @@ test('CPU sea calls a custom normal calculation on the geometry', () => {
   ocean.pose(0.67);
   assert.ok(g.attributes.normal.array.every(v => v === 0));
 });
+
+test('CPU sea honours custom attribute accessors', () => {
+  for (const key of ['index', 'position', 'normal']) {
+    const ocean = sea({ width: 1, depth: 1, spacing: 0.25 });
+    const g = ocean.mesh.geometry, { position, normal } = g.attributes;
+    if (key === 'index') {
+      const read = g.index.getX.bind(g.index);
+      g.index.getX = i => read(i < 3 ? 2 - i : i);
+    } else if (key === 'position') {
+      const read = position.getY.bind(position);
+      position.getY = i => read(i) * 2;
+    } else {
+      const write = normal.setXYZ.bind(normal);
+      normal.setXYZ = (i, x, y, z) => write(i, x, y, z * 0.75);
+    }
+    ocean.pose(0.67);
+    const actual = normal.array.slice();
+    g.computeVertexNormals();
+    assert.deepEqual(actual, normal.array, key);
+  }
+});
