@@ -9,6 +9,11 @@ const { PNG } = createRequire(path.join(root, 'skills/claymation/package.json'))
 const scenes = ['breakfast', 'balloon-hill', 'clay-letters', 'lily-pond', 'pad-hop', 'snail-log'];
 const revision = cwd => execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).trim();
 
+export function sameImage(left, right) {
+  const a = PNG.sync.read(left), b = PNG.sync.read(right);
+  return a.width === b.width && a.height === b.height && a.data.equals(b.data);
+}
+
 function pixels(left, right) {
   const a = PNG.sync.read(left), b = PNG.sync.read(right);
   if (a.width !== b.width || a.height !== b.height) throw Error('Image size changed');
@@ -64,8 +69,8 @@ export async function compareClay(run, baseline) {
   if (base) for (const name of scenes) {
     const original = still(base, name, path.join(dir, name + '-baseline'));
     const current = still(root, name, path.join(dir, name + '-default'));
-    info.scenes[name].summary.defaultIdentical = original.equals(current);
-    if (!original.equals(current)) { console.error(name, 'default PNG changed'); process.exitCode = 1; }
+    info.scenes[name].summary.defaultIdentical = sameImage(original, current);
+    if (!info.scenes[name].summary.defaultIdentical) { console.error(name, 'default PNG changed'); process.exitCode = 1; }
   }
   fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify(info, null, 2) + '\n');
 }

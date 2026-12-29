@@ -75,7 +75,8 @@ int main() {
     int k = j ^ (i & 1);
     glUseProgram(programs[k]);
     glUniform1f(glGetUniformLocation(programs[k], "shift"), i * .001f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    // The opaque triangle covers the entire surface. Drain setup work before timing.
+    glFinish();
     auto start = Clock::now();
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glFinish();
