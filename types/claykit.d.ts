@@ -95,6 +95,8 @@ export declare function glow(color?: ColorLike, options?: { strength?: number; e
 export interface Swell { dir: [number, number]; length: number; height: number; sharp?: number; lean?: number; turns?: number }
 /** A clay sea of rolling swells with foam on the crests and round the shores. Call pose(t) from update(t). */
 export declare function sea(options?: {
+  /** Move waves in the vertex shader. Leave off for exports, raycasts or CPU access to the posed mesh. */
+  gpu?: boolean;
   width?: number; depth?: number; spacing?: number; loop?: number; cycles?: number; seed?: number;
   swells?: Swell[]; shores?: { x: number; z: number; r: number }[]; foam?: number;
   colors?: { deep?: ColorLike; mid?: ColorLike; crest?: ColorLike; foam?: ColorLike }; material?: ClayOptions;

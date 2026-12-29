@@ -6,7 +6,7 @@ import { clayLens } from 'claymation/post';
 import { textShape } from 'claymation/text';
 import { drawing, COLORS } from 'claymation/doodle';
 import { doodle, alive, isClosed } from 'claymation';
-import { clay } from 'claymation/kit';
+import { clay, sea } from 'claymation/kit';
 
 export const scene: SceneModule = {
   meta: { seconds: 2, light: 'golden', set: { backdrop: 0xe9cdb4 }, lens: { focus: 0.5 } },
@@ -25,6 +25,7 @@ export async function use(renderer: THREE.WebGLRenderer) {
   const glb: ArrayBuffer = await toGLB(stage.scene, { stage, scale: 0.05 });
   const { obj, mtl } = toOBJ(stage.scene, { set: false });
   const own = new THREE.Scene();
+  const ocean = sea({ gpu: true }); ocean.pose(1); own.add(ocean.mesh);
   claySet(own, { light: 'night', floor: 0x8a6a4a });
   own.add(piece(op.blend(0.1, sd.sphere(0, 0.4, 0, 0.3), sd.capsule([0, 0.4, 0], [0.5, 0.2, 0], 0.1)), [-0.4, 0, -0.4, 0.7, 0.8, 0.4], 0xf29e4c));
   own.add(text('OK', 0xffffff), logo('M0 0 H10 V10 H0 Z', 0x6fb35a, { size: 0.5, depth: 0.1 }));
