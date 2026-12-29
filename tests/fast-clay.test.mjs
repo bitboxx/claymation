@@ -67,37 +67,37 @@ test('fast clay keeps the colour of the visible surface close to full clay', asy
   }
 });
 
-test('sharing a material across stages does not change the original stage', async (t) => {
-  const { stage, draw, programs } = fixture(t);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), clay(0xd97553));
-  const full = await stage(false, ball);
-  const a = draw(full), fast = await stage(true, ball.clone()), b = draw(fast);
-  const count = programs();
-  const equal = (x, y) => x.every((v, i) => v === y[i]);
-  assert.ok(!equal(a, b));
-  assert.ok(equal(a, draw(full)), 'full stage changed after a fast draw');
-  assert.ok(equal(b, draw(fast)));
-  assert.ok(equal(a, draw(full)));
-  assert.equal(programs(), count);
-});
+const same = (a, b) => a.every((v, i) => v === b[i]);
 
 for (const water of [false, true]) {
-  test('one fast program per material, selected by stage or constructor: ' + (water ? 'GPU sea' : 'hand clay'), async (t) => {
+  const name = water ? 'GPU sea' : 'hand clay';
+  function mesh(fast) {
+    if (!water) return new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), clay(0xd97553, { fast, hand: 1 }));
+    const ocean = sea({ width: 4, depth: 3, gpu: true, material: { fast } });
+    ocean.pose(0.5);
+    return ocean.mesh;
+  }
+
+  test('stages sharing a material keep their own quality: ' + name, async (t) => {
     const { stage, draw, programs } = fixture(t);
-    const mesh = (fast) => {
-      if (water) {
-        const ocean = sea({ width: 4, depth: 3, gpu: true, material: { fast } });
-        ocean.pose(0.5);
-        return ocean.mesh;
-      }
-      return new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), clay(0xd97553, { fast, hand: 1 }));
-    };
+    const object = mesh(false), full = await stage(false, object);
+    const a = draw(full), fast = await stage(true, object.clone()), b = draw(fast);
+    const count = programs();
+    assert.ok(!same(a, b));
+    assert.ok(same(a, draw(full)), 'full stage changed after a fast draw');
+    assert.ok(same(b, draw(fast)));
+    assert.ok(same(a, draw(full)));
+    assert.equal(programs(), count);
+  });
+
+  test('stage and material options share the fast program: ' + name, async (t) => {
+    const { stage, draw, programs } = fixture(t);
     const a = draw(await stage(true, mesh(false))), count = programs();
     const b = draw(await stage(false, mesh(true)));
-    assert.ok(a.every((v, i) => v === b[i]));
+    assert.ok(same(a, b));
     assert.equal(programs(), count, 'the two fast options compiled duplicate programs');
     const original = draw(await stage(false, mesh(false)));
-    assert.ok(a.some((v, i) => v !== original[i]));
+    assert.ok(!same(a, original));
   });
 }
 
@@ -112,9 +112,9 @@ test('a late mesh can mix fast, full and plain materials and reuse them after di
   const ball = new THREE.Mesh(geo, materials);
   full.scene.add(ball); fast.scene.add(ball.clone());
   const a = draw(full), b = draw(fast);
-  assert.ok(a.some((v, i) => v !== b[i]), 'the late mesh ignored the stage setting');
+  assert.ok(!same(a, b), 'the late mesh ignored the stage setting');
   assert.equal(materials[2].defines?.CLAY_FAST, undefined);
   for (const m of materials) m.dispose();
-  assert.ok(draw(full).every((v, i) => v === a[i]));
-  assert.ok(draw(fast).every((v, i) => v === b[i]));
+  assert.ok(same(draw(full), a));
+  assert.ok(same(draw(fast), b));
 });
