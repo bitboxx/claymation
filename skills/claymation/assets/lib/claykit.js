@@ -1601,7 +1601,7 @@ vClayPos = transformed;
 #ifdef CLAY_REST
 vClayPos = rest;
 #endif
-if (uClayBoil > 0.0) transformed += objectNormal * uClayBoil * clayNoise(transformed * 9.0 + vec3(uClaySeed * 3.17, uClaySeed * 1.91, uClaySeed * 2.53));`);
+if (uClayBoil > 0.0) transformed += ${m.defines.SEA_WAVES ? 'objectNormal' : 'normal'} * uClayBoil * clayNoise(transformed * 9.0 + vec3(uClaySeed * 3.17, uClaySeed * 1.91, uClaySeed * 2.53));`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uClayDetail; uniform float uClayPrints; uniform float uClayScale; uniform float uClayTint; uniform float uClayWax; uniform float uClayGrip; uniform float uClayOff; varying vec3 vClayPos;
@@ -2016,6 +2016,7 @@ function gpuSea(mesh, waves, shores, foam, palette, hMax, lump, grain, heightAt)
   const shape = waves.map((w) => new THREE.Vector4(w.k * w.dx, w.k * w.dz, w.h, 1 + 3 * w.sharp));
   const motion = waves.map((w) => new THREE.Vector3(w.dx * w.lean * w.h * 0.9, w.dz * w.lean * w.h * 0.9, 0));
   const rings = shores.map((s) => new THREE.Vector3(s.x, s.z, 0));
+  mat.defines = { ...mat.defines, SEA_WAVES: waves.length, SEA_SHORES: shores.length };
   const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => key + ':sea:' + waves.length + ':' + shores.length;
   mat.onBeforeCompile = (shader) => {
@@ -2026,8 +2027,6 @@ function gpuSea(mesh, waves, shores, foam, palette, hMax, lump, grain, heightAt)
       seaColors: { value: palette }, seaMax: { value: hMax }, seaFoam: { value: 1 - foam * 0.5 },
     });
     shader.vertexShader = /* glsl */`
-#define SEA_WAVES ${waves.length}
-#define SEA_SHORES ${shores.length}
 attribute vec4 seaA, seaB;
 uniform vec2 seaGrid;
 uniform vec4 seaShape[SEA_WAVES];

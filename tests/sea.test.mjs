@@ -25,6 +25,13 @@ test('GPU sea keeps vertex buffers static and height queries in step with the CP
   assert.notEqual(cpu.mesh.material.customProgramCacheKey(), gpu.mesh.material.customProgramCacheKey());
 });
 
+test('the ordinary clay boil still uses the original normal before skinning', () => {
+  const mat = sea(options).mesh.material;
+  const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
+  mat.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /transformed \+= normal \* uClayBoil/);
+});
+
 test('empty waves and large uniform lists keep the CPU path', () => {
   for (const extra of [{ swells: [] }, { swells: Array(12).fill(options.swells[0]) }, { shores: Array(20).fill(options.shores[0]) }]) {
     const s = sea({ ...options, ...extra, gpu: true });
