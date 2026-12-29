@@ -54,6 +54,7 @@ export async function createStage(mod, { renderer, width, height, headless = fal
     if (b && typeof b === 'object' && a && typeof a === 'object') meta[k] = { ...a, ...b };
   }
   const scene = new THREE.Scene();
+  if (meta.fastClay) scene.userData.fastClay = true;
   // A tabletop never needs a near plane closer than a quarter unit, and a far one keeps depth precise where
   // pieces meet (16-bit depth buffers, as in WebGL1 render targets, show steps along a waterline otherwise).
   const camera = new THREE.PerspectiveCamera(30, width / height, 0.25, 80);
@@ -67,16 +68,6 @@ export async function createStage(mod, { renderer, width, height, headless = fal
   let live, lens;
   try {
     live = (await mod.build(ctx)) || {};
-    // Mark the set and the built pieces once, before the first draw. Three includes
-    // material defines in its program key, so full and fast clay can share a renderer.
-    if (meta.fastClay) scene.traverse((object) => {
-      if (!object.material) return;
-      for (const mat of Array.isArray(object.material) ? object.material : [object.material]) {
-        if (!mat?.userData?.clay || mat.defines?.CLAY_FAST !== undefined) continue;
-        mat.defines = { ...mat.defines, CLAY_FAST: '' };
-        mat.needsUpdate = true;
-      }
-    });
     lens = meta.lens === false ? null : clayLens(renderer, scene, camera, meta.lens);
   } catch (e) {
     disposePartialScene(scene);

@@ -9,7 +9,7 @@ import type { ClayLens, LensOptions } from './claypost.js';
 
 export interface SceneMeta {
   size?: [number, number];
-  /** Enable fast clay for the set and materials present when build() returns. */
+  /** Use fast clay for this stage, including pieces added after build(). */
   fastClay?: boolean;
   fps?: number;
   seconds?: number;

@@ -70,7 +70,7 @@ const mesh = kit.piece(shape, [x0, y0, z0, x1, y1, z1], 0xd8453b, {
 | `hand` | 0 | 1 for a model that fills the frame: thumbed cups that meet in soft ridges, drag lines, and light that soaks through the edges. Costs more to draw, so leave it off for sets and small pieces |
 | `vertexColors` | false | must be `true` on a material you share between pieces, to keep the baked contact shading |
 
-For a background piece, use `kit.clay(colour, { fast: true })` or `piece(..., { material: { fast: true } })`. For the whole set, pass `overrides: { fastClay: true }` to `createStage`. This marks the clay materials in the scene when `build()` returns. It affects every mesh that shares one of those materials. Set `fast` on new materials added later. Leave it off for the finest variations in colour and roughness.
+For a background piece, use `kit.clay(colour, { fast: true })` or `piece(..., { material: { fast: true } })`. For the whole set, pass `overrides: { fastClay: true }` to `createStage`. The stage option applies at draw time, including to pieces added later. Other stages can share the same materials at full quality. A material with `fast: true` always uses the fast shader. If you add a material `onBeforeRender` hook, call the original hook too. Leave it off for the finest variations in colour and roughness.
 
 The marks follow the piece's own coordinates, so they stay stuck to the piece as it moves. Pass a colour to `piece` and it makes a material for you. To share one material between many pieces, make it with `kit.clay(c, { vertexColors: true })`. Without `vertexColors` a piece silently loses its contact shading and looks flat.
 
