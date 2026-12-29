@@ -9,7 +9,7 @@
 export * from './claykit.js';
 export * from './claytext.js';
 export * from './claydoodle.js';
-export { STICKERS, fitting } from './claystickers.js';
+export { STICKERS, fitting, spelling } from './claystickers.js';
 export { alive, ACTS } from './clayalive.js';
 export { clayLens } from './claypost.js';
 export { createStage, DEFAULT_META } from './claystage.js';

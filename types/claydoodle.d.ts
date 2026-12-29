@@ -4,7 +4,8 @@ import type * as THREE from 'three';
 export type Point = [number, number];
 export interface FingerMark { r: number; depth: number; path: { p: [number, number, number]; n: [number, number, number] }[] }
 export interface PieceOfDoodle { kind: string; mesh: THREE.Mesh; /** How far it has swollen, 0 to 1. */ pop?: number; [key: string]: unknown }
-export type StickerName = 'eyes' | 'glasses' | 'nose' | 'moustache' | 'smile' | 'ears' | 'tophat' | 'bow' | 'star' | 'heart' | 'shades' | 'bunny' | 'crown' | 'tie' | 'flower' | 'shoes' | 'party' | 'eye';
+export type StickerName = 'eyes' | 'glasses' | 'nose' | 'moustache' | 'smile' | 'ears' | 'tophat' | 'bow' | 'star' | 'heart' | 'shades' | 'bunny' | 'crown' | 'tie' | 'flower' | 'shoes' | 'party' | 'eye' | Letter;
+export type Letter = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'X' | 'Y' | 'Z' | 'n0' | 'n1' | 'n2' | 'n3' | 'n4' | 'n5' | 'n6' | 'n7' | 'n8' | 'n9';
 /** Where a ready-made piece goes, in the creature's own space. size is how wide it is, turn is in radians. */
 export interface StickerPlace { at: Point; size: number; turn?: number; color?: number }
 export interface Stuck extends StickerPlace { sticker: StickerName; /** How far it has settled, 1 when it has. */ pop: number; [key: string]: unknown }
@@ -27,7 +28,7 @@ export interface Doodle {
   origin: Point | null; foot: number; height: number; width: number; left: number; right: number;
   legs: unknown[]; arms: number;
   /** Stick another drawn line on. local: the points are in the creature's own space. */
-  add(stroke: { points: Point[]; color?: number; local?: boolean }): PieceOfDoodle;
+  add(stroke: { points: Point[]; color?: number; local?: boolean; /** How thick a line is, 1 for an ordinary one. */ width?: number }): PieceOfDoodle;
   /** Pull a limb out of the body along a path. done melts it in. */
   pull(path: Point[], done?: boolean): void;
   mark(m: FingerMark): FingerMark;
@@ -44,6 +45,8 @@ export interface Doodle {
   remark(): void;
   /** Take back the last thing done. False when only the body is left. */
   undo(): boolean;
+  /** Move several pieces that are stuck on, each laid on the clay again only once. */
+  arrange(changes: [Stuck, Partial<StickerPlace>][]): void;
   pose(p?: Partial<DoodlePose>): void;
   current(): DoodlePose;
   dispose(): void;
@@ -51,6 +54,8 @@ export interface Doodle {
 }
 /** Where a ready-made piece belongs on this creature, and how big it is there. */
 export declare function fitting(d: Doodle, name: StickerName): Required<Pick<StickerPlace, 'at' | 'size' | 'turn'>>;
+/** Where the letters of a word go on this creature, centred on its tummy. y keeps a word at the height it began at. */
+export declare function spelling(d: Doodle, names: StickerName[], options?: { y?: number }): Required<Pick<StickerPlace, 'at' | 'size' | 'turn'>>[];
 /** One ready-made piece by itself, one unit wide. */
 export declare function sticker(name: StickerName, options?: { color?: number; seed?: number }): THREE.Group;
 export declare const STICKERS: Record<StickerName, { how: 'lay' | 'wear' | 'pair' | 'eyes'; color: number; frame: [number, number]; [key: string]: unknown }>;
@@ -59,4 +64,4 @@ export declare const REST: DoodlePose;
 export declare function isClosed(points: Point[]): boolean;
 /** Even, smoothed points along a hand-drawn line, with its corners kept. */
 export declare function tidy(points: Point[], step?: number): Point[];
-export declare function doodle(strokes?: { points: Point[]; color?: number }[], options?: { seed?: number; line?: number; eyes?: boolean }): Doodle;
+export declare function doodle(strokes?: { points: Point[]; color?: number; width?: number }[], options?: { seed?: number; line?: number; eyes?: boolean }): Doodle;

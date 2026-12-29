@@ -95,3 +95,14 @@ test('the page stays muted after a reload when it was left muted, and can be unm
   await t.click('#sound'); await reload(); assert.equal(await t.js(label), 'Mute', 'the sound is back on, and stays on');
   assert.deepEqual(t.logs, []); await t.close();
 });
+
+test('on a phone the letters spell a name on the clay, a lump comes if there is nobody, and backspace takes the last one', { skip, timeout: 180000 }, async () => {
+  const t = await page(); await t.size(390, 760, { mobile: true });
+  const tap = async (sel) => { await t.touch([await t.js(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`)]); await wait(250); };
+  await t.js(`document.querySelector('#clear').click(); document.querySelector('#box').click()`); await tap('#tray .swap');
+  for (const c of 'MIA') await tap(`#tray [data-name=${c}]`);
+  const worn = `draw.beings.flatMap((b) => b.ops).filter((o) => o.sticker).map((o) => o.sticker).join('')`;
+  assert.equal(await t.js(worn), 'MIA'); assert.ok((await t.until(`draw.beings.length === 1 && draw.beings[0].d.group.visible`, 30000)) >= 0, 'the lump is there to be seen');
+  await tap('#tray .erase'); assert.equal(await t.js(worn), 'MI'); await t.js(`document.querySelector('#undo').click()`); assert.equal(await t.js(worn), 'MIA');
+  assert.deepEqual(t.logs, []); await t.close();
+});

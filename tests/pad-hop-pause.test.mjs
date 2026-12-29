@@ -8,19 +8,24 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.resolve(here, '..', 'skills/claymation/assets/games/pad-hop/index.html'), 'utf8');
 
-function mountPage({ demo = false } = {}) {
+function mountPage({ demo = false, touch = false } = {}) {
+  const buttonListeners = { pause: new Map(), mute: new Map() };
+  const makeButton = (name) => ({
+    textContent: '',
+    hidden: false,
+    blurred: 0,
+    attrs: {},
+    addEventListener(type, fn) { buttonListeners[name].set(type, fn); },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    blur() { this.blurred++; },
+  });
   const elements = {
     card: { hidden: true },
     cardText: { innerHTML: '' },
     score: { textContent: '' },
     best: { textContent: '' },
-    mute: {
-      textContent: '',
-      attrs: {},
-      addEventListener() {},
-      setAttribute(k, v) { this.attrs[k] = v; },
-      blur() {},
-    },
+    pause: makeButton('pause'),
+    mute: makeButton('mute'),
   };
   const calls = { pause: 0, play: 0, hops: [], restarts: 0, unlock: 0, plop: 0, toggles: 0 };
   const live = {
@@ -29,9 +34,10 @@ function mountPage({ demo = false } = {}) {
     press(cmd) { calls.hops.push(cmd); return true; },
     restart() { calls.restarts++; this.game.state = 'playing'; },
   };
+  const listeners = new Map(), onCanvas = new Map(), onDocument = new Map();
   const stage = {
     live,
-    renderer: { domElement: { addEventListener() {} } },
+    renderer: { domElement: { addEventListener: (type, fn) => onCanvas.set(type, fn) } },
     play() { calls.play++; },
     pause() { calls.pause++; },
   };
@@ -43,7 +49,7 @@ function mountPage({ demo = false } = {}) {
     splash() {},
     thud() {},
   };
-  const listeners = new Map();
+  const document = { hidden: false, getElementById: (id) => elements[id] ?? null, addEventListener: (type, fn) => onDocument.set(type, fn) };
   const scriptMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
   assert.ok(scriptMatch, 'module script exists');
   const body = scriptMatch[1]
@@ -54,9 +60,9 @@ function mountPage({ demo = false } = {}) {
     createClaySounds: () => sound,
     URLSearchParams,
     location: { search: '' },
-    document: { getElementById: (id) => elements[id] ?? null },
+    document,
     localStorage: { getItem: () => null, setItem() {} },
-    matchMedia: () => ({ matches: false }),
+    matchMedia: () => ({ matches: touch }),
     addEventListener: (type, fn) => listeners.set(type, fn),
     requestAnimationFrame: () => 0,
     setTimeout: () => 0,
@@ -78,7 +84,13 @@ function mountPage({ demo = false } = {}) {
       listeners.get('keydown')(event);
       return state;
     };
-    return { elements, calls, live, keydown };
+    const setHidden = (hidden) => { document.hidden = hidden; onDocument.get('visibilitychange')?.(); };
+    const tap = () => { for (const type of ['pointerdown', 'pointerup']) onCanvas.get(type)({ clientX: 100, clientY: 100 }); };
+        const clickButton = (name) => {
+      const btn = elements[name];
+      buttonListeners[name].get('click')?.({ currentTarget: btn });
+    };
+        return { elements, calls, live, keydown, setHidden, tap, clickButton };
   });
 }
 
@@ -139,4 +151,74 @@ test('P does nothing in demo mode or after game over', async () => {
   over.live.game.state = 'over';
   over.keydown('KeyP');
   assert.equal(over.calls.pause, 0);
+});
+
+test('hiding the page mid-run pauses it, and coming back waits for P', async () => {
+  const { elements, calls, keydown, setHidden } = await mountPage();
+  keydown('ArrowUp');
+  setHidden(true);
+  assert.equal(calls.pause, 1);
+  assert.match(elements.cardText.innerHTML, /Paused.*<b>P<\/b> to carry on/);
+  setHidden(false);
+  assert.equal(calls.play, 1);
+  assert.match(elements.cardText.innerHTML, /Paused/);
+  keydown('KeyP');
+  assert.equal(calls.play, 2);
+  assert.equal(elements.card.hidden, true);
+
+  // Already paused with P: hiding the page neither resumes it nor pauses it twice.
+  keydown('KeyP');
+  setHidden(true); setHidden(false);
+  assert.equal(calls.pause, 2);
+  assert.equal(calls.play, 2);
+  keydown('KeyP');
+  assert.equal(elements.card.hidden, true);
+});
+
+test('hiding the page leaves the title card, the end card and the demo alone', async () => {
+  for (const [state, demo] of [['ready', false], ['over', false], ['playing', true]]) {
+    const page = await mountPage({ demo });
+    page.live.game.state = state;
+    const card = page.elements.cardText.innerHTML;
+    page.setHidden(true); page.setHidden(false);
+    assert.equal(page.calls.pause, 0, state);
+    assert.equal(page.elements.cardText.innerHTML, card, state);
+  }
+});
+
+test('on a touch screen a tap carries on, without a hop', async () => {
+  const { elements, calls, setHidden, tap } = await mountPage({ touch: true });
+  tap();
+  setHidden(true); setHidden(false);
+  assert.match(elements.cardText.innerHTML, /Paused.*Tap to carry on/);
+  tap();
+  assert.equal(calls.play, 2);
+  assert.equal(elements.card.hidden, true);
+  assert.deepEqual(calls.hops, ['up']);
+});
+
+test('pause button toggles pause, blurs itself, hides in demo mode, and uses touch copy on phones', async () => {
+  const { elements, calls, clickButton } = await mountPage({ touch: true });
+  assert.equal(elements.pause.hidden, false);
+  assert.equal(elements.pause.textContent, '❚❚');
+  assert.equal(elements.pause.attrs['aria-pressed'], 'false');
+  assert.equal(elements.pause.attrs['aria-label'], 'Pause (p)');
+
+  clickButton('pause');
+  assert.equal(calls.pause, 1);
+  assert.equal(elements.pause.blurred, 1);
+  assert.equal(elements.pause.textContent, '▶');
+  assert.equal(elements.pause.attrs['aria-pressed'], 'true');
+  assert.equal(elements.pause.attrs['aria-label'], 'Resume (p)');
+  assert.match(elements.cardText.innerHTML, /Tap to carry on\./);
+
+  clickButton('pause');
+  assert.equal(calls.play, 2);
+  assert.equal(elements.pause.blurred, 2);
+  assert.equal(elements.pause.textContent, '❚❚');
+  assert.equal(elements.pause.attrs['aria-pressed'], 'false');
+  assert.equal(elements.pause.attrs['aria-label'], 'Pause (p)');
+
+  const demo = await mountPage({ demo: true });
+  assert.equal(demo.elements.pause.hidden, true);
 });

@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 (2026-12-29)
 
 ### Added
+- Letters and numbers in clay, in the sticker box, to spell a name on a creature. Tap them one after another, or type, and they line up on its tummy.
+- `kit.spelling()` says where the letters of a word go, and `d.arrange()` moves several stickers at once.
 - Give your agent a picture, such as a photo of your cat, and the skill now says how to make a clay one like it.
 - `match.mjs`: measures a picture on a grid in scene units and checks the clay against it, outline over outline, so that shapes come out right by numbers.
 - `kit.critter()` can sit, and takes colours for the eyes (`iris`), the stripes (`stripe`) and the hollow of the ears (`ear`). The tips of a cat's and a fox's ears lean out now.
+- Lines on the front page can be thin or fat: a slider above the clay, or the keys [ and ]. In code it is `width` on a stroke.
 - The README shows the version on npm and whether the tests pass. The site draws these pictures again whenever it is published, and every 6 hours.
 
 ## 1.6.0 (2026-12-29)

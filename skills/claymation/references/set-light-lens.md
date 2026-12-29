@@ -46,10 +46,12 @@ Pick the backdrop colour from the subject's world, desaturated: a pale sky blue 
 | `golden` | low, orange key from the right, long shadows | evenings, cosy scenes, nostalgia |
 | `overcast` | flat, soft, shadowless | calm, diagrammatic, small icons |
 | `rainy` | cool, soft, low contrast, slightly dim | wet days, grey skies, melancholy scenes. Pair with a blue-grey backdrop |
+| `underwater` | soft blue-green key straight above, dim cool fill, gentle contrast | fish and whale scenes. Pair with a deep blue-green backdrop |
 | `night` | blue moonlight with a strong rim | night scenes. Add warm `PointLight`s in windows or lamps for contrast |
 | `candle` | warm, dim, one low light close by with long shadows | bedtime scenes, a birthday cake, anything lit by a flame |
+| `snow` | clean white key, blue in the shadows, bright | snow, ice, winter days. Pair with a pale blue backdrop |
 
-White things (snow, sugar, a white cat) pick up the warm key of `morning` and `golden` and come out beige. For a white world use `overcast`, or `studio` with a cool backdrop, or a custom preset with a white key.
+White things (snow, sugar, a white cat) pick up the warm key of `morning` and `golden` and come out beige. For a white world use `snow`, or `overcast` for a flat grey day.
 
 `set.setLight('golden')` switches light at run time. A custom preset is an array in the same form as `kit.LIGHTS` entries: `[keyColour, keyIntensity, [x, y, z], skyColour, groundColour, fillIntensity, rimColour, rimIntensity, exposure]`.
 

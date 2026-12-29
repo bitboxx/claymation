@@ -8,6 +8,7 @@
 // is stuck to. The order of STICKERS is part of the format of the page's links: add to its end.
 
 import { sd, op } from './claykit.js';
+import { GLYPHS } from './claytext.js';
 
 const { min, max, abs, cos, sin, hypot, sqrt, PI } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -56,11 +57,53 @@ export const STICKERS = {
   eye: { how: 'eyes', color: BLACK, frame: [0, 1.12], at: [[0, 0, 0.5]] },
 };
 
+// Letters and numbers, rolled from a snake of clay along the strokes clay text uses, each in a colour of its own. A digit is
+// 'n3' and not '3': a key that is a number would jump to the front of this list, and links count along it.
+const RAINBOW = [RED, YELLOW, BLUE, GREEN, PINK, PURPLE], HIGH = 0.78, THICK = 0.105;
+[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].forEach((ch, i) => {
+  const [wide, strokes] = GLYPHS[ch], at = ([x, y]) => [(x - wide / 2) * HIGH, (y - 0.5) * HIGH, 0.03], w = wide * HIGH / 2 + THICK + 0.05, h = HIGH / 2 + THICK + 0.05;
+  STICKERS[i < 26 ? ch : `n${ch}`] = { how: 'lay', letter: ch, width: wide * HIGH + THICK * 2, color: RAINBOW[i % 6], frame: [0, 1.12],
+    parts: () => [{ f: op.blend(0.03, ...strokes.map((s) => sd.coil(s.map(at), THICK))), box: [-w, -h, -0.11, w, h, 0.17] }] };
+});
+
+// Where the letters of a word go on this creature, one { at, size, turn } for each of names, centred on its tummy below its
+// face, as large as the clay has room for, on two or three rows if it must. y keeps a word at the height it began at.
+export function spelling(d, names, { y } = {}) {
+  const [x0, y0, x1, y1] = (d.body.swell ?? d.head?.swell)?.bounds ?? [d.left, d.foot, d.right, d.foot + d.height], h = y1 - y0, mean = sqrt((x1 - x0) * h);
+  const chin = d.eyes.length ? max(y0 + h * 0.34, min(...d.eyes.map((e) => e.p[1] - e.r * 3.1))) : y1 - h * 0.08;
+  const most = clamp(mean * 0.34, 0.14, 0.5), widths = names.map((n) => STICKERS[n].width + 0.02), sum = (a) => a.reduce((s, v) => s + v, 0);
+  // How wide the clay runs at a height: the longest stretch of it, and the middle of that.
+  const seen = new Map(), across = (v) => {
+    const key = Math.round(v / h * 60); if (!seen.has(key)) { let best = [0, 0], from = null; const step = (x1 - x0) / 80; for (let u = x0; u <= x1 + step; u += step) { if (d.top(u, v) > 0) from ??= u; else if (from !== null) { if (u - step - from > best[0]) best = [u - step - from, (from + u - step) / 2]; from = null; } } seen.set(key, best); }
+    return seen.get(key);
+  };
+  const split = (n) => { const per = Math.ceil(names.length / n), out = []; for (let i = 0; i < names.length; i += per) out.push([i, min(names.length, i + per)]); return out; };
+  const want = y ?? y0 + (chin - y0) * 0.55, lay = (rows, size, cy, middles) => rows.flatMap(([a, b], r) => {
+    let x = middles[r] - sum(widths.slice(a, b)) * size / 2; const ly = cy + ((rows.length - 1) / 2 - r) * size * 1.16;
+    return widths.slice(a, b).map((w) => { x += w * size; return { at: [x - w * size / 2, ly], size, turn: 0 }; });
+  });
+  for (let size = most; size > min(0.11, most * 0.5); size *= 0.9) {
+    let best = null;
+    for (let n = 1; n <= min(3, names.length); n++) {
+      const rows = split(n), tall = rows.length * size * 1.16;
+      for (let cy = y0 + tall / 2 + h * 0.08; cy <= chin - tall / 2 + 0.001; cy += h / 30) {
+        const fit = rows.map(([a, b], r) => { const v = cy + ((rows.length - 1) / 2 - r) * size * 1.16, long = sum(widths.slice(a, b)) * size, [w, mid] = across(v); return long <= w * 0.96 && across(v + size * 0.36)[0] >= long * 0.8 && across(v - size * 0.36)[0] >= long * 0.8 ? mid : null; });
+        if (fit.every((m) => m !== null) && (!best || abs(cy - want) < abs(best.cy - want))) best = { rows, cy, fit };
+      }
+      if (best) return lay(best.rows, size, best.cy, best.fit);              // fewer rows first
+    }
+  }
+  // Too thin to write on, like a stick figure: the word goes across it like a sash.
+  const size = clamp(mean * 0.24, 0.12, 0.22), cy = y ?? min(chin, y0 + h * 0.55), rows = split(Math.ceil(names.length / 9));
+  return lay(rows, size, cy, rows.map(() => (x0 + x1) / 2));
+}
+
 // Where a piece belongs on this creature, and how big it is there: { at, size, turn }.
 export function fitting(d, name) {
   const s = STICKERS[name], eyes = d.eyes, seat = d.head ?? d.body, [x0, y0, x1, y1] = seat.swell?.bounds ?? [d.left, d.foot, d.right, d.foot + d.height], w = x1 - x0, h = y1 - y0, mean = sqrt(w * h);
   const r = eyes.length ? max(...eyes.map((e) => e.r)) : mean * 0.12, xs = eyes.map((e) => e.p[0]), ex = eyes.length ? (min(...xs) + max(...xs)) / 2 : (x0 + x1) / 2, ey = eyes.length ? min(...eyes.map((e) => e.p[1])) : y0 + h * 0.65, apart = eyes.length > 1 ? max(...xs) - min(...xs) : 0;
   const on = (x, y) => d.top(x, y) > 0, face = (dy, size) => ({ at: [ex, max(ey - r * dy, y0 + h * 0.06)], size, turn: 0 });
+  if (s.letter) return spelling(d, [name])[0];
   if (s.how === 'eyes') return { at: [ex, ey], size: name === 'eye' ? r * 2.6 : max(r * 4.3, mean * 0.3), turn: 0 };
   if (name === 'glasses' || name === 'shades') return face(0, max(apart / 0.53, r * 4.9));
   if (name === 'nose') return face(1.15, r * 1.35);

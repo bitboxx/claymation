@@ -152,3 +152,54 @@ test('the console has a Clear button, only while it is open', () => {
   assert.match(js, /\$\('logs-clear'\)\.hidden = !open;/, 'opening the console shows Clear, closing it hides Clear again');
   assert.match(js, /\$\('logs-clear'\)\.onclick = clearLogs;/, 'Clear empties the console');
 });
+
+test('the console remembers whether it was open, keeping Clear and aria-expanded in step', () => {
+  const js = read('site/playground/playground.js');
+  const snippet = js.match(/function clearLogs\(\)[\s\S]*?\$\('logs-clear'\)\.onclick = clearLogs;/)[0];
+  const mount = (saved) => {
+    const els = {
+      logs: { hidden: true, textContent: '' },
+      'logs-toggle': {
+        textContent: 'Console',
+        attrs: { 'aria-expanded': 'false' },
+        setAttribute(k, v) { this.attrs[k] = v; },
+      },
+      'logs-clear': { hidden: true },
+    };
+    const mem = new Map(saved === undefined ? [] : [['logs', saved]]);
+    const store = { get: (k, d = null) => mem.get(k) ?? d, set: (k, v) => mem.set(k, v) };
+    new Function('$', 'store', snippet)((id) => els[id], store);
+    return { els, mem };
+  };
+
+  // Fresh load stays closed.
+  const fresh = mount(undefined);
+  assert.equal(fresh.els.logs.hidden, true);
+  assert.equal(fresh.els['logs-clear'].hidden, true);
+  assert.equal(fresh.els['logs-toggle'].attrs['aria-expanded'], 'false');
+
+  // Opening saves it as '1'.
+  fresh.els['logs-toggle'].onclick();
+  assert.equal(fresh.els.logs.hidden, false);
+  assert.equal(fresh.els['logs-clear'].hidden, false);
+  assert.equal(fresh.els['logs-toggle'].attrs['aria-expanded'], 'true');
+  assert.equal(fresh.mem.get('logs'), '1');
+
+  // Reloading while saved as open restores the console, Clear button, and aria-expanded.
+  const reopened = mount(fresh.mem.get('logs'));
+  assert.equal(reopened.els.logs.hidden, false);
+  assert.equal(reopened.els['logs-clear'].hidden, false);
+  assert.equal(reopened.els['logs-toggle'].attrs['aria-expanded'], 'true');
+
+  reopened.els['logs-toggle'].onclick();
+  assert.equal(reopened.els.logs.hidden, true);
+  assert.equal(reopened.els['logs-clear'].hidden, true);
+  assert.equal(reopened.els['logs-toggle'].attrs['aria-expanded'], 'false');
+  assert.equal(reopened.mem.get('logs'), '0');
+
+  // Reloading after closing keeps it closed.
+  const closed = mount(reopened.mem.get('logs'));
+  assert.equal(closed.els.logs.hidden, true);
+  assert.equal(closed.els['logs-clear'].hidden, true);
+  assert.equal(closed.els['logs-toggle'].attrs['aria-expanded'], 'false');
+});

@@ -14,7 +14,7 @@ import {
 import { pack, unpack } from './link.js';
 
 const $ = (id) => document.getElementById(id);
-const EXAMPLES = ['ball', 'bunny', 'starter', 'lily-pond', 'breakfast', 'balloon-hill', 'snail-log', 'clay-letters', 'doodle'];
+const EXAMPLES = ['ball', 'bunny', 'rocket', 'starter', 'lily-pond', 'breakfast', 'balloon-hill', 'snail-log', 'clay-letters', 'doodle'];
 const store = {
   get: (k, d = null) => { try { return localStorage.getItem('claymation.playground.' + k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('claymation.playground.' + k, v); } catch { /* private mode */ } },
@@ -156,12 +156,14 @@ function log(level, text) {
   $('logs-toggle').textContent = `Console (${logCount})`;
 }
 function clearLogs() { $('logs').textContent = ''; logCount = 0; $('logs-toggle').textContent = 'Console'; }
-$('logs-toggle').onclick = () => {
-  const open = $('logs').hidden;
+function setLogsOpen(open) {
   $('logs').hidden = !open;
   $('logs-toggle').setAttribute('aria-expanded', String(open));
   $('logs-clear').hidden = !open;
-};
+  store.set('logs', open ? '1' : '0');
+}
+if (store.get('logs') === '1') setLogsOpen(true);
+$('logs-toggle').onclick = () => setLogsOpen($('logs').hidden);
 $('logs-clear').onclick = clearLogs;
 
 let toastTimer = 0;
@@ -440,7 +442,7 @@ addEventListener('hashchange', async () => {
 // Start.
 Promise.all(EXAMPLES.map((n) => example(n).catch(() => null))).then(async () => {
   const want = await fromHash();
-  $('light').value = ['studio', 'morning', 'golden', 'overcast', 'rainy', 'night', 'candle'].includes(want.light) ? want.light : '';
+  $('light').value = ['studio', 'morning', 'golden', 'overcast', 'rainy', 'underwater', 'night', 'candle', 'snow'].includes(want.light) ? want.light : '';
   $('orbit').checked = want.orbit;
   load(want.code);
   run();

@@ -5,7 +5,7 @@ import type { Doodle, Point, FingerMark, PieceOfDoodle, Stuck, StickerName } fro
 
 export type ColorName = 'tomato' | 'mustard' | 'leaf' | 'sky' | 'plum' | 'pink' | 'bone' | 'liquorice';
 /** One thing done to a creature. The first stroke is its body; everything after it is in the creature's own space. */
-export type Op = { stroke: Point[]; color?: ColorName | number } | { limb: Point[] } | { mark: FingerMark } | { sticker: StickerName; at: Point; size: number; turn?: number; color?: ColorName | number };
+export type Op = { stroke: Point[]; color?: ColorName | number; /** How thick a line is, 1 for an ordinary one. */ width?: number } | { limb: Point[] } | { mark: FingerMark } | { sticker: StickerName; at: Point; size: number; turn?: number; color?: ColorName | number };
 export declare const COLORS: Record<ColorName, number>;
 /** The ready-made pieces, in the order the page's links count them. */
 export declare const STICKER_NAMES: StickerName[];
@@ -14,6 +14,8 @@ export declare const SET: Pick<SceneMeta, 'light' | 'set' | 'lens'>;
 export declare function colorOf(c: ColorName | number | undefined): number | undefined;
 /** Frame the paper for this shape of picture. tall is how much of it is in view, middle the height it looks at. */
 export declare function view(kit: { frame: (...a: any[]) => unknown }, camera: THREE.PerspectiveCamera, aspect: number, tall?: number, middle?: number): unknown;
+/** How wide the crayon is for a line of this thickness, 1 for an ordinary one. */
+export declare function crayonWidth(width?: number): number;
 /** A crayon line on the paper. mesh.userData.grow(k) shows the first part of it, 0 to 1. */
 export declare function crayon(three: typeof THREE, points: Point[], color: number, width?: number): THREE.Mesh;
 export declare function perform(d: Doodle, op: Op): PieceOfDoodle | FingerMark | Stuck | void;

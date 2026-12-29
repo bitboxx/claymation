@@ -8,6 +8,7 @@
 //                              [--still end] [--crop x,y,w,h] [--loopcheck] [--clear] [--fast] [--watch]
 //                              [--glb] [--obj] [--at 1.5] [--set] [--scale 0.05]
 //   node render.mjs --serve    [--size hd] [--fast]   (warm JSON-lines stdio renderer for rapid iterative stills)
+//   node render.mjs --version  (or -v; --help or -h prints this)
 //
 // --still takes seconds, or `end` for the last frame of the loop (to check that it closes onto --still 0).
 // --crop x,y,w,h with --still writes only that box (in pixels of the delivered image) at --ss times the size, drawn
@@ -53,10 +54,20 @@ const told = process.listeners('warning'); process.removeAllListeners('warning')
 process.on('warning', (w) => { if (w.code !== 'MODULE_TYPELESS_PACKAGE_JSON') for (const f of told) f(w); });
 
 const args = process.argv.slice(2);
-if (!args[0] || args.includes('--help')) { console.log(fs.readFileSync(new URL(import.meta.url)).toString().split('\n').slice(1).filter((l, i, a) => a.slice(0, i + 1).every((m) => m.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(0); }
+if (!args[0] || args.includes('--help') || args.includes('-h')) { console.log(fs.readFileSync(new URL(import.meta.url)).toString().split('\n').slice(1).filter((l, i, a) => a.slice(0, i + 1).every((m) => m.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(0); }
+// The version is in the npm package's package.json, three folders up. A copy installed as a skill has no such file.
+if (args.includes('--version') || args.includes('-v')) {
+  let version = null;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    if (pkg.name === 'claymation') version = pkg.version;
+  } catch {}
+  console.log(version ?? 'This is the skill copy of claymation, which has no version number.');
+  process.exit(0);
+}
 // Every option render.mjs understands. A misspelled one used to be quietly ignored, so
 // --szie 4k rendered at the normal size and --sill 1 rendered a whole video; now it stops.
-const KNOWN_OPTS = ['help', 'serve', 'still', 'sheet', 'mp4', 'webp', 'gif', 'gif-width', 'width', 'out', 'size',
+const KNOWN_OPTS = ['help', 'version', 'serve', 'still', 'sheet', 'mp4', 'webp', 'gif', 'gif-width', 'width', 'out', 'size',
   'seconds', 'fps', 'light', 'nolens', 'grain', 'ss', 'frames', 'workers', 'stats', 'crop', 'loopcheck',
   'clear', 'fast', 'watch', 'glb', 'obj', 'at', 'set', 'scale'];
 const editDistance = (a, b) => {

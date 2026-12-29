@@ -403,7 +403,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true } = {
       f = op.blend(0.09 * size, f, ...d.pulls.map((p) => p.f));
       b = d.pulls.reduce((a, p) => a.map((v, i) => (i < 3 ? min(v, p.bounds[i]) : max(v, p.bounds[i]))), b);
     }
-    install(piece, makePiece(f, b, piece.color, { seed: d.seed + d.pieces.indexOf(piece), scale: clamp(4.6 / size, 2.6, 4.4), detail: clamp(66 / size, 30, 110) }));
+    install(piece, makePiece(f, b, piece.color, { seed: d.seed + d.pieces.indexOf(piece), scale: clamp(4.6 / size, 2.6, 4.4), detail: max(clamp(66 / size, 30, 110), piece.r < 0.03 ? 1.1 / piece.r : 0) }));      // a thin line sculpted coarsely falls to pieces
   };
 
   // What a line is drawn on: the last lump put on that has nearly all of it, so a knob goes on the door and the door on
@@ -422,8 +422,8 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true } = {
     return { kind: 'cushion', under, f, bounds: [b[0] - pad, b[1] + (flat || -pad), on ? 0 : fwd - z - pad, b[2] + pad, b[3] + pad, zTop + pad], color, on, swell: s, depth, surface: Object.assign(on ? (x, y) => (at(x, y)[0] > 0 ? sunk(x, y) + front(at, depth)(x, y) : 0) : fwd ? (x, y) => (at(x, y)[0] > 0 ? fwd + front(at, depth)(x, y) : 0) : front(at, depth), { peak: zTop }) };
   };
 
-  const coilPiece = (pts, color) => {
-    const b = box(pts), r = body ? line : line * 1.35;
+  const coilPiece = (pts, color, width = 1) => {
+    const b = box(pts), r = (body ? line : line * 1.35) * width;
     const on = host(pts, 1), held = pts.map(([x, y]) => (on ?? body)?.surface?.(x, y) ?? 0);
     let path = pts.map(([x, y], i) => [x, y, on ? held[i] + r * 0.15 : held[i] * 0.75]);
     for (let pass = 0; pass < 3 && !on; pass++) path = path.map((p, i) => [p[0], p[1], (p[2] * 2 + (path[i - 1] ?? p)[2] + (path[i + 1] ?? p)[2]) / 4]);
@@ -551,7 +551,7 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true } = {
         }
         const n = new THREE.Vector3(h(ex - e, ey) - h(ex + e, ey), h(ex, ey - e) - h(ex, ey + e), 2 * e); n.z += n.length() * 0.8; return [[ex, ey, h(ex, ey) + r * 0.12], n.normalize()]; };
     } else {                                               // a coil looks out of its higher end, or its peak if it has one
-      const a = on.path[0], b = on.path.at(-1), top = on.path.reduce((m, p) => (p[1] > m[1] ? p : m)), peak = top[1] - max(a[1], b[1]) > (on.bounds[4] - on.bounds[1]) * 0.35, end = peak ? top : a[1] >= b[1] ? a : b; r = on.r * 0.85; apart = 1.04; [x, y] = end; y += on.r * 0.5;
+      const a = on.path[0], b = on.path.at(-1), top = on.path.reduce((m, p) => (p[1] > m[1] ? p : m)), peak = top[1] - max(a[1], b[1]) > (on.bounds[4] - on.bounds[1]) * 0.35, end = peak ? top : a[1] >= b[1] ? a : b; r = clamp(on.r * 0.85, 0.035, 0.17); apart = 1.04; [x, y] = end; y += on.r * 0.5;
       put = (ex, ey) => [[ex, ey, on.r * 0.75], new THREE.Vector3(0, 0, 1)];
     }
     while (apart > 1.04 && on.surface && [-1, 1].some((s) => on.surface(x + s * r * (apart + 0.85), y) <= r * 0.5)) apart = max(1.04, apart - 0.14);   // both on the head
@@ -662,20 +662,23 @@ export function doodle(strokes = [], { seed = 1, line = 0.055, eyes = true } = {
     if ('color' in change && change.color !== s.color) for (const l of s.lumps.splice(0)) { hull.remove(l.mesh); l.mesh.geometry.dispose(); l.mesh.material.dispose(); }
     Object.assign(s, change); reface(); settleAll(); refit(); d.pose();
   };
+  // Several at once, as when a word makes room for one more letter: [[stuck, { at, size }], ...], each laid again only once.
+  d.arrange = (changes) => { for (const [s, to] of changes) Object.assign(s, to); reface(); settleAll(); refit(); d.pose(); };
   d.unstick = (s) => {
     for (const l of s.lumps.splice(0)) { hull.remove(l.mesh); l.mesh.geometry.dispose(); l.mesh.material.dispose(); }
     d.stuck.splice(d.stuck.indexOf(s), 1); const at = d.done.findIndex((o) => o.stuck === s); if (at >= 0) d.done.splice(at, 1); reface(); settleAll(); refit(); d.pose(); return at;
   };
 
   // local: the points are already in the creature's own space (a stroke added to one that has been standing about).
-  d.add = ({ points, color = d.coat, local = false }) => {
+  // width: how thick a line is, against an ordinary one. A filled shape has its outline for that.
+  d.add = ({ points, color = d.coat, local = false, width = 1 }) => {
     const b = box(points), size = hypot(b[2] - b[0], b[3] - b[1]);
     if (!d.origin) { d.origin = [(b[0] + b[2]) / 2, b[1]]; d.coat = color; }
     const closed = isClosed(points), pts = tidy(local ? points : points.map(([x, y]) => [x - d.origin[0], y - d.origin[1]]), max(size / 70, 0.012));
     const met = body ? joint(closed ? [...pts] : pts) : null;
     // A head drawn just short of its body is brought up to it, or it would float there.
     if (closed && met?.to && met.gap < 0.16) { const [x, y] = pts[min(met.i, pts.length - 1)], k = (met.gap + line) / met.gap; pts.forEach((p, n) => { pts[n] = [p[0] + (met.to[0] - x) * k, p[1] + (met.to[1] - y) * k]; }); }
-    const piece = closed ? cushionPiece(pts, color) : coilPiece(pts, color); piece.trace = pts;
+    const piece = closed ? cushionPiece(pts, color) : coilPiece(pts, color, width); piece.trace = pts;
     d.pieces.push(piece); body ??= piece; build(piece); if (met) hang(piece, met); refit();
     if (piece === body) { if (eyes) face(); } else { d.done.push({ piece }); reface(); settleAll(); }
     d.pose();

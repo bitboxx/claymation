@@ -6,10 +6,11 @@
 // The scene draws each line in crayon, lets it swell into clay, drops it on the table and leaves it to itself. ops are
 // what was done to a creature, in order: stroke (a drawn line), limb (clay pulled out of the body), mark (a finger
 // dent or groove) or sticker (a ready-made piece of clay, see lib/claystickers.js). Points are in world units, y up, with the table at y = 0.
+// A stroke may have a width, 1 for an ordinary line.
 
 export const COLORS = { tomato: 0xdb3f28, mustard: 0xf0ae27, leaf: 0x4b9a4a, sky: 0x3b84cc, plum: 0x7a4690, pink: 0xf08fa9, bone: 0xe2cda4, liquorice: 0x2e2b30 };
 // The ready-made pieces (lib/claystickers.js has their shapes). Links hold their place in this list: add to its end.
-export const STICKER_NAMES = ['eyes', 'glasses', 'nose', 'moustache', 'smile', 'ears', 'tophat', 'bow', 'star', 'heart', 'shades', 'bunny', 'crown', 'tie', 'flower', 'shoes', 'party', 'eye'];
+export const STICKER_NAMES = ['eyes', 'glasses', 'nose', 'moustache', 'smile', 'ears', 'tophat', 'bow', 'star', 'heart', 'shades', 'bunny', 'crown', 'tie', 'flower', 'shoes', 'party', 'eye', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...Array.from('0123456789', (n) => `n${n}`)];
 export const PAPER = 0xf3ecdf;
 export const colorOf = (c) => COLORS[c] ?? c;
 
@@ -22,6 +23,9 @@ const DIR = [0, 0.2, 1];
 // The camera for a page or a film: the table a fifth of the way up, room above for whatever gets drawn.
 export const view = (kit, camera, aspect, tall = 3.3, middle = tall * 0.33) => kit.frame(camera, aspect, aspect < 1
   ? { target: [0, middle, 0], dir: DIR, width: tall * 0.76, height: tall * 1.12, tallFov: 30 } : { target: [0, middle, 0], dir: DIR, width: tall * 0.9, height: tall });
+
+// How wide the crayon is for a line of this thickness. A fat line is drawn nearly as fat as its clay will be.
+export const crayonWidth = (width = 1) => 0.075 * (width > 1 ? 1 + (width - 1) * 1.7 : width);
 
 // A line of crayon on the paper, for scenes that show the drawing being made. grow(k) shows the first part of it.
 export function crayon(THREE, points, color, width = 0.075) {
@@ -53,7 +57,7 @@ const length = (p) => p.reduce((s, [x, y], i) => s + (i ? Math.hypot(x - p[i - 1
 
 // Do one thing to a creature. Strokes after the first, limbs and marks are in the creature's own space.
 export function perform(d, op) {
-  if (op.stroke) return d.add({ points: op.stroke, color: colorOf(op.color), local: d.pieces.length > 0 });
+  if (op.stroke) return d.add({ points: op.stroke, color: colorOf(op.color), width: op.width, local: d.pieces.length > 0 });
   if (op.limb) return d.pull(op.limb, true);
   if (op.sticker) return d.stick({ ...op, color: colorOf(op.color) });
   return d.mark(op.mark);
@@ -77,7 +81,7 @@ export function drawing({ who = [], draw = true, seconds = 8, tall, middle } = {
       const low = Math.min(...ops[0].stroke.map((p) => p[1])), base = Math.max(0, low + d.foot), life = kit.alive(d, { seed, calm: true });
       // later lines were drawn in the creature's own space: put them back on the paper beside the first one
       const pens = ops.filter((o) => o.stroke).map((o, k) => {
-        const line = k ? o.stroke.map(([x, y]) => [x + d.origin[0], y - d.foot + base]) : o.stroke.map(([x, y]) => [x, y - low - d.foot + base]), mesh = crayon(THREE, line, colorOf(o.color));
+        const line = k ? o.stroke.map(([x, y]) => [x + d.origin[0], y - d.foot + base]) : o.stroke.map(([x, y]) => [x, y - low - d.foot + base]), mesh = crayon(THREE, line, colorOf(o.color), crayonWidth(o.width));
         return { mesh, poses: Math.round(Math.min(18, Math.max(k ? 3 : 9, length(line) * 3))) };
       });
       let at = 0; for (const p of pens) { p.from = at; at += p.poses + 1; p.mesh.visible = false; scene.add(p.mesh); }

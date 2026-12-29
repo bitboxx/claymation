@@ -39,7 +39,7 @@ const toLine = ([x, y], line) => line.reduce((d, [bx, by], i) => { if (!i) retur
 // How much of a shape the crayon has gone over, 0 to 1.
 function covered(poly, lines) {
   const [x0, y0, x1, y1] = spanOf(poly); let all = 0, done = 0;
-  for (let j = 0; j < 18; j++) for (let i = 0; i < 18; i++) { const p = [x0 + (x1 - x0) * (i + 0.5) / 18, y0 + (y1 - y0) * (j + 0.5) / 18]; if (!holdsPoint(poly, p)) continue; all++; if (lines.some((l) => toLine(p, l.points) < 0.05)) done++; }
+  for (let j = 0; j < 18; j++) for (let i = 0; i < 18; i++) { const p = [x0 + (x1 - x0) * (i + 0.5) / 18, y0 + (y1 - y0) * (j + 0.5) / 18]; if (!holdsPoint(poly, p)) continue; all++; if (lines.some((l) => toLine(p, l.points) < max(0.05, 0.055 * (l.width ?? 1)))) done++; }
   return all ? done / all : 0;
 }
 function hullOf(points) {
@@ -58,7 +58,7 @@ export function colourIn(lines) {
   const shapes = lines.filter((l) => l.closed && crossings(l.points) < 4).sort((a, b) => areaOf(a.points) - areaOf(b.points)), loose = lines.filter((l) => !shapes.includes(l)), used = new Set(), worn = new Map();
   for (const s of shapes) for (const color of new Set(loose.map((l) => l.color))) {
     const fill = loose.filter((l) => l.color === color && !used.has(l) && l.points.filter((p) => holdsPoint(s.points, p) || toLine(p, s.points) < 0.06).length > l.points.length * 0.85);
-    if (fill.reduce((n, l) => n + lengthOf(l.points), 0) < 4 * sizeOf(s.points) || covered(s.points, fill) < 0.6) continue;
+    if (fill.reduce((n, l) => n + lengthOf(l.points) * max(1, l.width ?? 1), 0) < 4 * sizeOf(s.points) || covered(s.points, fill) < 0.6) continue;
     for (const l of fill) used.add(l); worn.set(s, color);
   }
   return lines.filter((l) => !used.has(l)).map((l) => (worn.has(l) ? { ...l, color: worn.get(l) } : lines.some((o) => o !== l && o.closed && sizeOf(o.points) > sizeOf(l.points) && holdsPoint(o.points, l.points[0])) ? blob(l) : l));

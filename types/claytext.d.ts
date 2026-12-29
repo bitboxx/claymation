@@ -24,6 +24,8 @@ export interface LetterShape { char: string; f: Shape; bounds: Bounds; x: number
 export interface TextShape { letters: LetterShape[]; width: number; height: number; size: number }
 export interface TextOptions extends TextShapeOptions { lumps?: number; dents?: number; detail?: number | null; material?: ClayOptions }
 
+/** The built-in stroke font: for each character its width, and its strokes, on a cap height of 1. */
+export declare const GLYPHS: Record<string, [number, [number, number][][]]>;
 /** The characters the built-in font draws (lower case is drawn as upper case). */
 export declare const GLYPH_CHARS: string;
 /** Whether every letter of a text can be made here: any script in a browser (emoji excepted), the built-in font in Node. */

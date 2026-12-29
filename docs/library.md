@@ -84,7 +84,7 @@ And in Svelte:
 
 ```svelte
 <script>
-  import { onMount } from 'svelte';
+  import { onMount } from 'svelte'; `kit.spelling(d, [..."MIA"])` says where the letters of a word go (they are stickers too, `A` to `Z` and `n0` to `n9`).
   import { mountStage } from 'claymation/mount';
   import * as island from 'claymation/scenes/balloon-hill.js';
 
@@ -143,6 +143,8 @@ The acts it knows:
 | `waddle` | rocks from edge to edge a little way, and back |
 | `bow` | dips its head to one side with its eyes shut |
 | `nod` | a little dip, a lift, then two nods down, as if saying yes |
+| `no` | shakes left, right, left with its eyes going along, as if saying no |
+| `shiver` | pulls in with its eyes half shut and trembles, then breathes out |
 | `amazed` | pops up with its mouth open |
 | `go` | picks the walk that suits the body: `walk` with legs, `creep` if it is long and low, `waddle` for the rest |
 

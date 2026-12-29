@@ -16,12 +16,22 @@
     :root { --ink: #4a3426; --paper: #fff6ea; --clay: #e8735a; }
     html, body { margin: 0; height: 100%; background: #bfe3d6; overflow: hidden; -webkit-user-select: none; user-select: none; }
     canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
-    .hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between;
+    .hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
            font: 800 22px/1 Archivo, system-ui, sans-serif; color: var(--ink); pointer-events: none; }
-    .hud span, .hud button { background: var(--paper); padding: 8px 14px; border-radius: 10px; }
+    .hud-buttons { display: flex; gap: 6px; }
+    .hud span, .hud button { background: var(--paper); padding: 8px 14px; border-radius: 10px; white-space: nowrap; }
     .hud button { pointer-events: auto; border: 0; cursor: pointer; font: 800 16px/1 Archivo, system-ui, sans-serif; color: var(--ink); }
+    .hud button[hidden] { display: none; }
     .hud button:active { transform: translateY(2px);  }
     .hud small { font-size: 13px; font-weight: 700; opacity: .7; margin-right: 6px; letter-spacing: .04em; }
+    #pause { min-width: 38px; padding: 8px 10px; }
+    @media (max-width: 420px) {
+      .hud { left: 10px; right: 10px; gap: 6px; font-size: 18px; }
+      .hud span, .hud button { padding: 7px 9px; }
+      .hud button { font-size: 14px; }
+      .hud small { font-size: 11px; margin-right: 4px; }
+      #pause { min-width: 34px; padding: 7px 8px; }
+    }
     #card { position: fixed; inset: 0 0 34svh; display: grid; place-items: center; pointer-events: none; }
     #card div { background: var(--paper); color: var(--ink); text-align: center; padding: 22px 28px 20px; border-radius: 14px;
                 font: 600 16px/1.45 Archivo, system-ui, sans-serif; max-width: min(80vw, 340px); }
@@ -31,7 +41,7 @@
   </style>
 </head>
 <body>
-  <div class="hud" aria-live="polite"><span><small>ROWS</small><b id="score">0</b></span><span><small>BEST</small><b id="best">0</b></span><button id="mute" type="button" aria-pressed="false" aria-label="Mute sound (m)">♪ On</button></div>
+  <div class="hud" aria-live="polite"><span><small>ROWS</small><b id="score">0</b></span><span><small>BEST</small><b id="best">0</b></span><div class="hud-buttons"><button id="pause" type="button" aria-pressed="false" aria-label="Pause (p)">❚❚</button><button id="mute" type="button" aria-pressed="false" aria-label="Mute sound (m)">♪ On</button></div></div>
   <div id="card"><div id="cardText"><h1>Pad Hop</h1>Rolling the clay…</div></div>
   <script type="module">
     import { mountStage } from '../../stage/stage.js';
@@ -75,19 +85,32 @@
     else card('');
     stage.play();     // a game runs on the player's input, even when the system asks for reduced motion
 
+    const pauseButton = $('pause');
     let paused = false, cardBeforePause = '';
+    const applyPause = () => {
+      if (!pauseButton) return;
+      pauseButton.textContent = paused ? '▶' : '❚❚';
+      pauseButton.setAttribute('aria-pressed', String(paused));
+      pauseButton.setAttribute('aria-label', paused ? 'Resume (p)' : 'Pause (p)');
+    };
     const togglePause = () => {
       if (live.demo || live.game.state === 'over') return;
       paused = !paused;
+      applyPause();
       if (paused) {
         cardBeforePause = $('card').hidden ? '' : $('cardText').innerHTML;
         stage.pause();
-        card('<h1>Paused</h1>Press <b>P</b> to carry on.');
+        card(touch ? '<h1>Paused</h1>Tap to carry on.' : '<h1>Paused</h1>Press <b>P</b> to carry on.');
       } else {
         card(cardBeforePause);
         stage.play();
       }
     };
+    if (live.demo && pauseButton) pauseButton.hidden = true;
+    pauseButton?.addEventListener('click', (e) => { togglePause(); e.currentTarget.blur(); });   // blur, so Space stays a hop, not a re-click
+    applyPause();
+    // Switching tabs mid-run pauses too, and coming back waits for the player. Before the first hop there is nothing to lose.
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && live.game.state === 'playing') togglePause(); });
     const press = (cmd) => {
       if (live.demo || paused) return;
       sound.unlock();          // this press or tap is the gesture browsers ask for before any audio
@@ -108,6 +131,7 @@
     stage.renderer.domElement.addEventListener('pointerup', (e) => {
       if (!start) return;
       const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null;
+      if (paused && touch) return togglePause();     // a phone has no P, and it pauses when the player looks away
       if (Math.hypot(dx, dy) < 24) return press('up');
       press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
     });
