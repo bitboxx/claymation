@@ -2099,15 +2099,19 @@ vColor.xyz = seaColor((ocean.y - seaA.x) / seaMax);`)
 // Three's index order, with the same Float32 rounding after each triangle contribution.
 function seaNormals(geo) {
   const { position, normal } = geo.attributes, index = geo.index;
-  if (!(index instanceof THREE.BufferAttribute) || index.itemSize !== 1 || index.normalized ||
+  // Let Three handle custom normal calculations and nonstandard attribute layouts.
+  if (geo.computeVertexNormals !== THREE.BufferGeometry.prototype.computeVertexNormals ||
+      !(index instanceof THREE.BufferAttribute) || index.itemSize !== 1 || index.normalized ||
+      index.getX !== THREE.BufferAttribute.prototype.getX ||
       !(normal instanceof THREE.Float32BufferAttribute) || normal.itemSize !== 3 || normal.normalized ||
+      normal.count * 3 !== normal.array.length ||
       !(position instanceof THREE.Float32BufferAttribute) || position.itemSize !== 3 || position.normalized) {
     geo.computeVertexNormals();
     return;
   }
   const p = position.array, out = normal.array, idx = index.array;
   out.fill(0);
-  for (let i = 0; i < idx.length; i += 3) {
+  for (let i = 0; i < index.count; i += 3) {
     const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
     const cx = p[c] - p[b], cy = p[c + 1] - p[b + 1], cz = p[c + 2] - p[b + 2];
     const ax = p[a] - p[b], ay = p[a + 1] - p[b + 1], az = p[a + 2] - p[b + 2];

@@ -111,3 +111,27 @@ test('CPU sea normals match Three.js after each pose, including a changed index'
   expected.computeVertexNormals();
   assert.deepEqual(g.attributes.normal.array, expected.attributes.normal.array);
 });
+
+test('CPU sea respects attribute counts when a mesh uses part of a buffer', () => {
+  for (const limit of ['index', 'normal']) {
+    const ocean = sea({ width: 1, depth: 1, spacing: 0.25 });
+    const g = ocean.mesh.geometry;
+    if (limit === 'index') g.index.count = 3;
+    else g.attributes.normal.count = 3;
+    const expected = g.clone();
+    expected.index.count = g.index.count;
+    expected.attributes.normal.count = g.attributes.normal.count;
+    ocean.pose(0.67);
+    expected.attributes.position.array.set(g.attributes.position.array);
+    expected.computeVertexNormals();
+    assert.deepEqual(g.attributes.normal.array, expected.attributes.normal.array, limit);
+  }
+});
+
+test('CPU sea calls a custom normal calculation on the geometry', () => {
+  const ocean = sea({ width: 1, depth: 1, spacing: 0.25 });
+  const g = ocean.mesh.geometry;
+  g.computeVertexNormals = () => g.attributes.normal.array.fill(0);
+  ocean.pose(0.67);
+  assert.ok(g.attributes.normal.array.every(v => v === 0));
+});
