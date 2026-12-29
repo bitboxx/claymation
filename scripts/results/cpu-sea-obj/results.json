@@ -1,0 +1,68 @@
+{
+  "reference": "d7213c85c135ca4f45fc90cd961c1b6523232e9c",
+  "candidate": "8ee0bcd5e302b89bf4a3fe10500c7d87f1561913",
+  "node": "26.13.0",
+  "chrome": "157",
+  "browser": {
+    "width": 1280,
+    "height": 720,
+    "matchingFrames": 48,
+    "beforeMs": 16.399999976158142,
+    "afterMs": 8.300000071525574,
+    "device": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Ultra, Unspecified Version)"
+  },
+  "measurements": [
+    {
+      "task": "default",
+      "beforeMs": 5.26724999999999,
+      "afterMs": 2.3870210000000043,
+      "percentLess": 54.681835872608886,
+      "samples": [
+        96,
+        96
+      ]
+    },
+    {
+      "task": "lighthouse",
+      "beforeMs": 17.341916499999797,
+      "afterMs": 10.317229500000394,
+      "percentLess": 40.506982028194436,
+      "samples": [
+        96,
+        96
+      ]
+    },
+    {
+      "task": "mixed",
+      "beforeMs": 7.311166999999841,
+      "afterMs": 2.882000000000062,
+      "percentLess": 60.580848447311844,
+      "samples": [
+        96,
+        96
+      ]
+    },
+    {
+      "task": "breakfast OBJ",
+      "beforeMs": 1088.8486459999986,
+      "afterMs": 648.5084374999997,
+      "percentLess": 40.44090150799521,
+      "samples": [
+        6,
+        6
+      ]
+    },
+    {
+      "task": "breakfast OBJ peak RSS",
+      "beforeKiB": [
+        1070320,
+        1085488
+      ],
+      "afterKiB": [
+        493408,
+        494544
+      ]
+    }
+  ],
+  "matchingExportBytes": 81614180
+}
