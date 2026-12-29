@@ -1557,6 +1557,7 @@ const untrackClay = (m) => {
 
 // color: any three color. Options:
 //   detail   depth of the finger marks (0 for a perfectly smooth piece, 1 is normal, 2 is rough hand-rolled)
+//   fast     keep only the broadest variation in tint and roughness, without changing the bumps
 //   prints   how many fingerprints show (0..1)
 //   scale    marks per world unit; raise it for big pieces seen from far away
 //   boil     how far the surface crawls between stop-motion frames (world units), 0 to switch it off
@@ -1568,7 +1569,7 @@ const untrackClay = (m) => {
 //   hand     1 for close-ups: thumbed cups that meet in soft ridges, drag lines and light through the edges, in
 //            place of the plainer marks. Costs more to draw, so leave it off for sets and anything small
 //   rest     the geometry has a `rest` attribute, its shape before it was bent: marks stay on the clay as it moves
-export function clay(color, { detail = 1, prints = 0.6, scale = 4, boil = 0.004, shine = 0.35, tint = 0.5, wax = 1, grip = 0, offset = 0, rest = false, hand = 0, side = THREE.FrontSide, vertexColors = false } = {}) {
+export function clay(color, { detail = 1, prints = 0.6, scale = 4, boil = 0.004, shine = 0.35, tint = 0.5, wax = 1, grip = 0, offset = 0, rest = false, hand = 0, fast = false, side = THREE.FrontSide, vertexColors = false } = {}) {
   const base = new THREE.Color(color);
   const sheen = base.clone().lerp(new THREE.Color(0xffffff), 0.55);
   const m = new THREE.MeshPhysicalMaterial({
@@ -1582,6 +1583,7 @@ export function clay(color, { detail = 1, prints = 0.6, scale = 4, boil = 0.004,
     uClayBoil: { value: boil }, uClaySeed: { value: 0 }, uClayTint: { value: tint }, uClayWax: { value: wax },
     uClayGrip: { value: grip }, uClayOff: { value: offset }, uClayLamp: lamp, ...(hand ? { uClayHand: { value: hand } } : {}),
   };
+  if (fast) m.defines = { ...m.defines, CLAY_FAST: '' };
   if (hand) m.defines = { ...m.defines, CLAY_HAND: '' };
   if (rest) m.defines = { ...m.defines, CLAY_REST: '' };
   m.userData.clay = u;
@@ -1606,12 +1608,18 @@ if (uClayBoil > 0.0) transformed += ${m.defines.SEA_WAVES ? 'objectNormal' : 'no
       .replace('#include <common>', `#include <common>
 uniform float uClayDetail; uniform float uClayPrints; uniform float uClayScale; uniform float uClayTint; uniform float uClayWax; uniform float uClayGrip; uniform float uClayOff; varying vec3 vClayPos;
 ${GLSL_NOISE}
+// Only tint and sheen use the cheaper field. Keep all three octaves in the bump map.
+#ifdef CLAY_FAST
+float clayFinish(vec3 p){ return 0.55 * clayNoise(p); }
+#else
+#define clayFinish clayFbm
+#endif
 #ifdef CLAY_HAND
 ${GLSL_HAND}
 #endif
 ${GLSL_DETAIL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-if (uClayTint > 0.0) diffuseColor.rgb *= 1.0 + uClayTint * (0.10 * clayFbm(vClayPos * uClayScale * 0.6 + 4.0) - 0.03 * smoothstep(0.3, 0.9, clayNoise(vClayPos * uClayScale * 3.0)));
+if (uClayTint > 0.0) diffuseColor.rgb *= 1.0 + uClayTint * (0.10 * clayFinish(vClayPos * uClayScale * 0.6 + 4.0) - 0.03 * smoothstep(0.3, 0.9, clayNoise(vClayPos * uClayScale * 3.0)));
 float clayH;
 #ifdef CLAY_HAND
 clayH = clayHandHeight(vClayPos, length(dFdx(vClayPos)) + length(dFdy(vClayPos)), claySlope, clayFine);
@@ -1632,7 +1640,7 @@ if (uClayGrip > 0.0) {
   diffuseColor.rgb *= 1.0 - uClayGrip * 0.42 * (1.0 - smoothstep(-0.9, 1.1, clayTone));
 }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor + 0.14 * clayFbm(vClayPos * uClayScale * 0.7 + 1.3), 0.08, 1.0);`)
+roughnessFactor = clamp(roughnessFactor + 0.14 * clayFinish(vClayPos * uClayScale * 0.7 + 1.3), 0.08, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = clayBump(-vViewPosition, normal, clayH);`)
       .replace('#include <lights_physical_pars_fragment>', hand ? THREE.ShaderChunk.lights_physical_pars_fragment.replace(WRAP[0], WRAP[1]) : '#include <lights_physical_pars_fragment>')
@@ -1660,7 +1668,7 @@ sheenSpecularDirect = min(sheenSpecularDirect, vec3(1.0));
 }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'clay3' + (vertexColors ? 'v' : '') + (rest ? 'r' : '') + (hand ? 'h' : '');
+  m.customProgramCacheKey = () => 'clay3' + (vertexColors ? 'v' : '') + (rest ? 'r' : '') + (hand ? 'h' : '') + (fast ? 'f' : '');
   trackClay(m);
   m.addEventListener('dispose', () => untrackClay(m));   // onBeforeCompile puts it back if it is used again
   return m;

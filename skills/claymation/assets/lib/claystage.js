@@ -67,6 +67,16 @@ export async function createStage(mod, { renderer, width, height, headless = fal
   let live, lens;
   try {
     live = (await mod.build(ctx)) || {};
+    // Mark the set and the built pieces once, before the first draw. Three includes
+    // material defines in its program key, so full and fast clay can share a renderer.
+    if (meta.fastClay) scene.traverse((object) => {
+      if (!object.material) return;
+      for (const mat of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (!mat?.userData?.clay || mat.defines?.CLAY_FAST !== undefined) continue;
+        mat.defines = { ...mat.defines, CLAY_FAST: '' };
+        mat.needsUpdate = true;
+      }
+    });
     lens = meta.lens === false ? null : clayLens(renderer, scene, camera, meta.lens);
   } catch (e) {
     disposePartialScene(scene);

@@ -62,12 +62,15 @@ const mesh = kit.piece(shape, [x0, y0, z0, x1, y1, z1], 0xd8453b, {
 | `scale` | 4 | marks per world unit. Lower it for small pieces seen close up, raise it for big ones seen from far away |
 | `boil` | 0.004 | how far the surface shifts between frames. 0 to switch it off |
 | `shine` | 0.35 | 0 is chalky new clay, 1 is clay handled warm and smooth (water, eyes' whites, glazed food) |
+| `fast` | false | keep the broad variation in tint and roughness and all the bumps, prints and dents |
 | `tint` | 0.5 | how uneven the colour is |
 | `wax` | 1 | how much light the clay lets in: shadows stay saturated and edges facing away from the light glow a little, as real plasticine does. 0 for chalky, opaque clay (stone, dry mud); about 0.3 for big background surfaces |
 | `grip` | 0 | how much darker the hollows of the marks are than the ridges. 0.3 to 0.5 for a model seen close up |
 | `offset` | from the seed | moves the marks, so copies of a shape don't carry the same prints |
 | `hand` | 0 | 1 for a model that fills the frame: thumbed cups that meet in soft ridges, drag lines, and light that soaks through the edges. Costs more to draw, so leave it off for sets and small pieces |
 | `vertexColors` | false | must be `true` on a material you share between pieces, to keep the baked contact shading |
+
+For a background piece, use `kit.clay(colour, { fast: true })` or `piece(..., { material: { fast: true } })`. For the whole set, pass `overrides: { fastClay: true }` to `createStage`. This marks the clay materials in the scene when `build()` returns. It affects every mesh that shares one of those materials. Set `fast` on new materials added later. Leave it off for the finest variations in colour and roughness.
 
 The marks follow the piece's own coordinates, so they stay stuck to the piece as it moves. Pass a colour to `piece` and it makes a material for you. To share one material between many pieces, make it with `kit.clay(c, { vertexColors: true })`. Without `vertexColors` a piece silently loses its contact shading and looks flat.
 

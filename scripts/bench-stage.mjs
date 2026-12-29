@@ -33,7 +33,7 @@ async function measure(name, mode) {
   const device = gl.getExtension('WEBGL_debug_renderer_info');
   const start = performance.now();
   const stage = await createStage(scene, { renderer, width: 1280, height: 720, headless: true,
-    overrides: mode === 'direct' ? { lens: false } : {} });
+    overrides: mode === 'direct' ? { lens: false } : { fastClay: mode === 'fast' } });
   const build = performance.now() - start;
   if (mode === 'no-shadows') renderer.shadowMap.enabled = false;
   // Keep the physical material and its lighting, but remove the kit's custom shader code.
@@ -96,7 +96,7 @@ try {
   const scenes = process.argv.length > 2 ? process.argv.slice(2) :
     ['lighthouse', 'breakfast', 'balloon-hill', 'clay-letters', 'lily-pond', 'pad-hop'];
   let first = true;
-  for (const name of scenes) for (const mode of name === 'lighthouse' ? ['cpu', 'gpu'] : ['full', 'direct', 'no-shadows', 'no-clay']) {
+  for (const name of scenes) for (const mode of name === 'lighthouse' ? ['cpu', 'gpu'] : ['full', 'fast', 'direct', 'no-shadows', 'no-clay']) {
     const tab = await browser.open();
     try {
       await tab.go('http://127.0.0.1:' + server.address().port + '/');

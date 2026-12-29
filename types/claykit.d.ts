@@ -74,6 +74,8 @@ export interface ClayOptions {
   boil?: number;
   /** 0 chalky new clay, 1 clay handled warm and smooth. */
   shine?: number;
+  /** Use only broad noise for tint and roughness. Keeps the full bump map. */
+  fast?: boolean;
   tint?: number;
   wax?: number;
   /** How much darker the hollows of the marks are than their ridges, 0 to 1. */

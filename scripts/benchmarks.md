@@ -22,6 +22,25 @@ Apple M1 Ultra, Chrome for Testing 156, ANGLE Metal, WebGL 2, 1280 × 720. Each 
 
 The GPU sea keeps the vertex buffers fixed. The CPU updates wave phases and shore radii. Both versions drew 587,310 triangles in 42 calls. The GPU version moves the work off the main thread. GPU time varied between runs. Keep CPU water for export, raycasts and applications that need the displaced mesh.
 
+## Fast clay on 1.7.0
+
+Use `kit.clay(colour, { fast: true })` for one material or `createStage(mod, { renderer, width, height, overrides: { fastClay: true } })` for the whole set. The default stays the same. The fast shader keeps the first noise octave at its original weight for tint and roughness. This saves four 3D noise evaluations per tinted fragment. The height field, hand marks, fingerprints, pits, wax, shadows and lens stay the same.
+
+The stage benchmark includes both `full` and `fast`. These GPU times use the same M1 Ultra setup at 1280 × 720, with two runs per mode in full, fast, fast, full order. Each number is the median of two 32-frame medians. RGB error compares the final frames on a 0 to 255 scale.
+
+| Scene | Full (ms) | Fast (ms) | Reduction | Mean absolute RGB error |
+| --- | ---: | ---: | ---: | ---: |
+| Breakfast | 5.407 | 4.396 | 18.7% | 0.270 |
+| Balloon hill | 3.676 | 3.069 | 16.5% | 0.273 |
+| Clay letters | 1.762 | 1.506 | 14.5% | 0.349 |
+| Lily pond | 3.075 | 2.462 | 19.9% | 0.340 |
+| Pad hop | 3.389 | 2.798 | 17.4% | 0.275 |
+| Snail log | 4.297 | 3.583 | 16.6% | 0.268 |
+
+Individual highlights can differ more than the averages. The largest channel difference in these six frames was 31. The six default gallery stills at one second matched the original PNGs byte for byte.
+
+A separate Android test drew a single clay surface at 1280 × 720 on an Adreno 740. It used the material shader's colour, height, roughness and normal code with simple lighting in an offscreen OpenGL ES 3 surface. Each of three runs alternated 80 pairs after 24 warmup pairs and timed the draw through `glFinish`. The median of the three run medians fell from 9.21 to 7.10 ms. This isolates the material cost and excludes the scene, WebView and post-processing.
+
 ## Other GPU costs
 
 Each column changes one thing from the full scene. Values are median GPU milliseconds per frame.
