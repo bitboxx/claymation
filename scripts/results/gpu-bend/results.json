@@ -1,0 +1,30 @@
+[
+ {
+  "mode": "cpu",
+  "points": 640214,
+  "pose": 16.3,
+  "submit": 1.1,
+  "gpu": 4.59
+ },
+ {
+  "mode": "gpu",
+  "points": 640214,
+  "pose": 0.2,
+  "submit": 0.6,
+  "gpu": 4.69
+ },
+ {
+  "mode": "cpu",
+  "points": 640214,
+  "pose": 16.3,
+  "submit": 1.1,
+  "gpu": 4.616
+ },
+ {
+  "mode": "gpu",
+  "points": 640214,
+  "pose": 0.2,
+  "submit": 0.6,
+  "gpu": 4.691
+ }
+]
