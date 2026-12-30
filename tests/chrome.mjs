@@ -41,8 +41,9 @@ export async function launch({ chrome = findChrome(), extra = [] } = {}) {
   if (!ver) { close(); throw new Error('Chrome did not start'); }
   return { port, close, open: () => openTab(port) };
 }
-async function openTab(port) {
-  const t = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT', signal: AbortSignal.timeout(60000) }).then((r) => r.json());
+// A new tab, or one already open when given its entry from /json/list.
+export async function openTab(port, target = null) {
+  const t = target ?? await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT', signal: AbortSignal.timeout(60000) }).then((r) => r.json());
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, no) => { ws.onopen = r; ws.onerror = no; setTimeout(() => no(new Error('the tab did not answer')), 60000).unref?.(); });
   let id = 0; const pend = new Map(), on = {}, logs = [];
   ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { const p = pend.get(d.id); if (!p) return; pend.delete(d.id); d.error ? p[1](new Error(`${d.error.message}`)) : p[0](d.result); } else (on[d.method] || []).forEach((f) => f(d.params)); };
