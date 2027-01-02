@@ -18,7 +18,7 @@ async function open(page, inside) {
   if (!browser) {
     execFileSync(process.execPath, [path.join(import.meta.dirname, '../site/build.mjs'), site]);
     fs.writeFileSync(path.join(site, 'embed.html'), `<!doctype html><link rel="icon" href="data:,"><iframe src="playground/#example=ball" allow="fullscreen 'none'" style="width: 1200px; height: 700px; border: 0"></iframe>`);
-    srv = await serve(site); browser = await launch({ chrome });
+    srv ??= await serve(site); browser = await launch({ chrome });
   }
   const t = await browser.open(); await t.size(1280, 800);
   await t.go(`http://127.0.0.1:${srv.address().port}/${page}`, { init: undrawn });
@@ -37,13 +37,16 @@ test('inside a page that does not allow full screen, there is no full screen but
   assert.equal(await t.js('window.pressed'), 'f', 'the playground got the key');
   await t.js(`${inside}.getElementById('full').click()`);
   await t.js('new Promise((r) => setTimeout(r, 300))');
-  assert.deepEqual({ hidden: await t.js(`${inside}.getElementById('full').hidden`), errors: errors(t) }, { hidden: true, errors: [] });
+  // Hidden means not shown: a style on the button must not bring it back.
+  const shown = `${inside}.defaultView.getComputedStyle(${inside}.getElementById('full')).display`;
+  assert.deepEqual({ hidden: await t.js(`${inside}.getElementById('full').hidden`), display: await t.js(shown), errors: errors(t) }, { hidden: true, display: 'none', errors: [] });
   await t.close();
 });
 
 test('on its own page the button is there, and a full screen the browser refuses is not an error', { skip, timeout: 180000 }, async () => {
   const t = await open('playground/#example=ball', 'document');
   assert.equal(await t.js(`document.getElementById('full').hidden`), false);
+  assert.notEqual(await t.js(`getComputedStyle(document.getElementById('full')).display`), 'none');
   // Chrome says no to a script that clicks the button, and a headless Chrome to a click by a person as well.
   // A Chrome that lets the person's click go full screen passes too: either way both clicks reached the browser.
   await t.js(`window.refused = 0; window.entered = 0; document.addEventListener('fullscreenerror', () => window.refused++);
