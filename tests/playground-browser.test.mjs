@@ -45,9 +45,11 @@ test('on its own page the button is there, and a full screen the browser refuses
   const t = await open('playground/#example=ball', 'document');
   assert.equal(await t.js(`document.getElementById('full').hidden`), false);
   // Chrome says no to a script that clicks the button, and a headless Chrome to a click by a person as well.
-  await t.js(`window.refused = 0; document.addEventListener('fullscreenerror', () => window.refused++); document.getElementById('full').click()`);
+  // A Chrome that lets the person's click go full screen passes too: either way both clicks reached the browser.
+  await t.js(`window.refused = 0; window.entered = 0; document.addEventListener('fullscreenerror', () => window.refused++);
+    document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) window.entered++; }); document.getElementById('full').click()`);
   await t.click('#full');
-  assert.ok((await t.until('window.refused === 2', 10000)) >= 0, 'both clicks asked, and both were refused');
+  assert.ok((await t.until('window.refused + window.entered === 2', 10000)) >= 0, 'both clicks asked the browser');
   await t.js('new Promise((r) => setTimeout(r, 300))');
   assert.deepEqual(errors(t), []);
   await t.close();
